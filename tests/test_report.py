@@ -118,3 +118,23 @@ def test_save_json_report_creates_file_and_parent_dirs(tmp_path):
     assert saved_data["url"] == "https://example.com"
     assert saved_data["findings_count"] == 1
     assert saved_data["findings"][0]["header"] == "Content-Security-Policy"
+
+def test_format_text_report_includes_warning_for_non_2xx():
+    result = AuditResult(
+        url="https://example.com",
+        status_code=406,
+        findings=[],
+    )
+
+    output = format_text_report(result)
+
+    assert "Warning: Server returned HTTP 406;" in output
+    assert "error or WAF page" in output
+
+
+def test_result_to_dict_includes_warning_for_non_2xx_and_omits_for_2xx():
+    ok_result = AuditResult(url="https://example.com", status_code=200, findings=[])
+    waf_result = AuditResult(url="https://example.com", status_code=403, findings=[])
+
+    assert "warning" not in result_to_dict(ok_result)
+    assert "Server returned HTTP 403;" in result_to_dict(waf_result)["warning"]

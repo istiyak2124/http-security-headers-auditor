@@ -23,7 +23,9 @@ def _sample_result() -> AuditResult:
 
 
 def test_cli_text_output_success(monkeypatch, capsys):
-    monkeypatch.setattr(cli, "audit_url", lambda url, timeout: _sample_result())
+    monkeypatch.setattr(
+        cli, "audit_url", lambda url, timeout, user_agent=None: _sample_result()
+    )
 
     exit_code = cli.main(["https://example.com"])
     captured = capsys.readouterr()
@@ -35,7 +37,9 @@ def test_cli_text_output_success(monkeypatch, capsys):
 
 
 def test_cli_json_output_success(monkeypatch, capsys):
-    monkeypatch.setattr(cli, "audit_url", lambda url, timeout: _sample_result())
+    monkeypatch.setattr(
+        cli, "audit_url", lambda url, timeout, user_agent=None: _sample_result()
+    )
 
     exit_code = cli.main(["https://example.com", "--json"])
     captured = capsys.readouterr()
@@ -50,7 +54,9 @@ def test_cli_json_output_success(monkeypatch, capsys):
 
 
 def test_cli_output_flag_saves_json_file(monkeypatch, capsys, tmp_path):
-    monkeypatch.setattr(cli, "audit_url", lambda url, timeout: _sample_result())
+    monkeypatch.setattr(
+        cli, "audit_url", lambda url, timeout, user_agent=None: _sample_result()
+    )
     output_file = tmp_path / "reports" / "audit.json"
 
     exit_code = cli.main(["https://example.com", "-o", str(output_file)])
@@ -70,7 +76,9 @@ def test_cli_json_and_output_keeps_stdout_valid_json(
     capsys,
     tmp_path,
 ):
-    monkeypatch.setattr(cli, "audit_url", lambda url, timeout: _sample_result())
+    monkeypatch.setattr(
+        cli, "audit_url", lambda url, timeout, user_agent=None: _sample_result()
+    )
     output_file = tmp_path / "audit.json"
 
     exit_code = cli.main(
@@ -88,9 +96,10 @@ def test_cli_json_and_output_keeps_stdout_valid_json(
 def test_cli_passes_custom_timeout(monkeypatch, capsys):
     captured_args = {}
 
-    def fake_audit_url(url, timeout):
+    def fake_audit_url(url, timeout, user_agent=None):
         captured_args["url"] = url
         captured_args["timeout"] = timeout
+        captured_args["user_agent"] = user_agent
         return _sample_result()
 
     monkeypatch.setattr(cli, "audit_url", fake_audit_url)
@@ -98,11 +107,34 @@ def test_cli_passes_custom_timeout(monkeypatch, capsys):
     exit_code = cli.main(["https://example.com", "--timeout", "5"])
 
     assert exit_code == 0
-    assert captured_args == {"url": "https://example.com", "timeout": 5.0}
+    assert captured_args == {
+        "url": "https://example.com",
+        "timeout": 5.0,
+        "user_agent": None,
+    }
+
+
+def test_cli_passes_custom_user_agent(monkeypatch, capsys):
+    captured_args = {}
+
+    def fake_audit_url(url, timeout, user_agent=None):
+        captured_args["url"] = url
+        captured_args["user_agent"] = user_agent
+        return _sample_result()
+
+    monkeypatch.setattr(cli, "audit_url", fake_audit_url)
+
+    exit_code = cli.main(["https://example.com", "-A", "CustomAgent/1.0"])
+
+    assert exit_code == 0
+    assert captured_args == {
+        "url": "https://example.com",
+        "user_agent": "CustomAgent/1.0",
+    }
 
 
 def test_cli_audit_error_returns_nonzero_and_writes_stderr(monkeypatch, capsys):
-    def fake_audit_url(url, timeout):
+    def fake_audit_url(url, timeout, user_agent=None):
         raise AuditError("Connection failed")
 
     monkeypatch.setattr(cli, "audit_url", fake_audit_url)

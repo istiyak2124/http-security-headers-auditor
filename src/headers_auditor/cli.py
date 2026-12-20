@@ -40,6 +40,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_TIMEOUT,
         help=f"HTTP request timeout in seconds (default: {DEFAULT_TIMEOUT}).",
     )
+    parser.add_argument(
+        "-A",
+        "--user-agent",
+        metavar="STRING",
+        help="Custom User-Agent header to send with the HTTP request.",
+    )
     return parser
 
 
@@ -51,7 +57,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--timeout must be greater than 0.")
 
     try:
-        result = audit_url(args.url, timeout=args.timeout)
+        result = audit_url(
+            args.url,
+            timeout=args.timeout,
+            user_agent=args.user_agent,
+        )
     except AuditError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1

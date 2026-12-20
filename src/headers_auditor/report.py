@@ -18,6 +18,15 @@ def _sort_findings(findings: list[Finding]) -> list[Finding]:
     )
 
 
+def _get_status_warning(status_code: int) -> str | None:
+    if 200 <= status_code < 300:
+        return None
+    return (
+        f"Server returned HTTP {status_code}; headers may belong to an "
+        "error or WAF page rather than the target application."
+    )
+
+
 def format_text_report(result: AuditResult) -> str:
     lines = [
         "HTTP Security Headers Audit Report",
@@ -25,8 +34,13 @@ def format_text_report(result: AuditResult) -> str:
         f"URL: {result.url}",
         f"Status Code: {result.status_code}",
         f"Findings: {len(result.findings)}",
-        "",
     ]
+
+    warning = _get_status_warning(result.status_code)
+    if warning:
+        lines.append(f"Warning: {warning}")
+
+    lines.append("")
 
     if not result.findings:
         lines.append("No security header issues found.")
@@ -47,7 +61,7 @@ def format_text_report(result: AuditResult) -> str:
 
 def result_to_dict(result: AuditResult) -> dict[str, object]:
     sorted_findings = _sort_findings(result.findings)
-    return {
+    data: dict[str, object] = {
         "url": result.url,
         "status_code": result.status_code,
         "findings_count": len(sorted_findings),
@@ -61,6 +75,12 @@ def result_to_dict(result: AuditResult) -> dict[str, object]:
             for finding in sorted_findings
         ],
     }
+
+    warning = _get_status_warning(result.status_code)
+    if warning:
+        data["warning"] = warning
+
+    return data
 
 
 def format_json_report(result: AuditResult) -> str:
